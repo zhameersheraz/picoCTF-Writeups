@@ -1,3 +1,7 @@
+<div align="center">
+  <img src="docs/logo.png" width="88" alt="picoCTF">
+</div>
+
 # picoCTF Write-ups
 
 picoCTF is the beginner friendly CTF that runs every year. These are the solves I wrote up as I went, seven seasons of them.
@@ -8,7 +12,7 @@ picoCTF is the beginner friendly CTF that runs every year. These are the solves 
 
 ---
 
-![A solve from this repository](docs/john_pollard.png)
+![A solve from this repository](docs/session-perceptron-play-alpha.png)
 
 *A real session from one of the write-ups below.*
 
