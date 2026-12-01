@@ -1,87 +1,76 @@
-# Shared Secrets — picoCTF Writeup
+# Shared Secrets — Writeup
 
 **Challenge:** Shared Secrets  
 **Category:** Cryptography  
-**Difficulty:** Easy  
-**Flag:** `picoCTF{dh_s3cr3t_1bcf19a9}`  
+**Difficulty:** Easy                                                                                                                               Platform: picoCTF 2026  
+**Writeup by:** zham  
+**Flag:** picoCTF{dh_s3cr3t_1bcf19a9}  
 
 ---
 
 ## Description
 
-> A message was encrypted using a shared secret... but it looks like one side of the exchange leaked something. Can you piece together the secret and get the flag?
-> Download the **message** and source **code**.
+> A message was encrypted using a shared secret… but it looks like one side of the exchange leaked something. Can you piece together the secret and get the flag?
+Download the **message** and source **code**.
 
-**Hint 1:** `What do you get if you combine a public key with a known private one?`
+**Hint 1:** What do you get if you combine a public key with a known private one?
 
-**Attachments:** `message.txt`, `encryption.py`
-
----
+**Attachments:** message.txt, encryption.py
 
 ## Background Knowledge (Read This First!)
 
 ### What is Diffie-Hellman Key Exchange?
 
-**Diffie-Hellman (DH)** is a method that lets two parties establish a **shared secret** over a public channel — without ever directly sending the secret itself. Here's how it works:
+Diffie-Hellman (DH) is a method that lets two parties establish a shared secret over a public channel — without ever directly sending the secret itself. Here is how it works:
 
-1. Both parties agree on two public values: a generator `g` and a large prime `p`
-2. The **server** picks a secret number `a`, computes `A = g^a mod p`, and sends `A` publicly
-3. The **client** picks a secret number `b`, computes `B = g^b mod p`, and sends `B` publicly
-4. The server computes `shared = B^a mod p`
-5. The client computes `shared = A^b mod p`
-6. Both arrive at the **same shared secret** — because `g^(a*b) mod p = g^(b*a) mod p`
-
-The security of DH relies on the **discrete logarithm problem** — it's easy to compute `A = g^a mod p`, but computationally infeasible to reverse it and recover `a` from `A` alone.
+- Both parties agree on two public values: a generator g and a large prime p
+- The server picks a secret number a, computes A = g^a mod p, and sends A publicly
+- The client picks a secret number b, computes B = g^b mod p, and sends B publicly
+- The server computes shared = B^a mod p
+- The client computes shared = A^b mod p
+- Both arrive at the same shared secret — because g^(a*b) mod p = g^(b*a) mod p
+The security relies on the discrete logarithm problem — it is easy to compute A = g^a mod p, but computationally infeasible to reverse it and recover a from A alone.
 
 ### What went wrong here?
 
-The source code shows the client's private key `b` written directly into `message.txt` — the same file that gets shared as the challenge attachment. That one leak breaks everything: anyone with `b` and the server's public key `A` can compute `shared = A^b mod p` themselves.
+The source code writes the client’s private key b directly into message.txt — the same file handed out as the challenge attachment. That one leak breaks everything: anyone with b and the server’s public key A can compute shared = A^b mod p themselves.
 
 ### What is XOR encryption?
 
 The flag is encrypted with a simple XOR:
-```python
+
+```bash
 enc = bytes([x ^ (shared % 256) for x in flag])
 ```
-Only **one byte** of the shared secret is used as the key: `shared % 256` (the last byte). XOR is its own inverse — applying it again with the same key recovers the original.
 
-### ⚠️ Two Important Notes
+Only one byte of the shared secret is used as the key: shared % 256 (the last byte). XOR is its own inverse — applying it again with the same key recovers the original.
 
-**Note 1 — No special libraries needed**
-Python's built-in `pow(A, b, p)` handles modular exponentiation efficiently, even with 1000-bit numbers. No `pycryptodome` or anything extra required.
+### Note
 
-**Note 2 — Save as a .py file**
-The numbers in this challenge are enormous (300+ digits). Typing them into a one-liner is error-prone — save a script file instead.
+Python’s built-in pow(A, b, p) handles modular exponentiation efficiently even with 1000-bit numbers. No extra libraries needed. Save the solve script as a .py file — the numbers in this challenge are 300+ digits and typing them into a one-liner is error-prone.
 
----
-
-## Solution — Step by Step
+## Solution
 
 ### Step 1 — Read the source code
 
-```
+![Terminal session showing the solve](assets/Shared-Secrets/session.png)
+
+```bash
 ┌──(zham㉿kali)-[/media/sf_downloads]
 └─$ strings encryption.py
-```
-
-```python
 from Crypto.Util.number import getPrime
 from random import randint
-# Public parameters
+
 g = 2
 p = getPrime(1048)
-# Server's secret
 a = randint(2, p-2)
 A = pow(g, a, p)
-# Client secret
 b = '???'
 B = pow(g, b, p)
-# Shared key
 shared = pow(A, b, p)
-# Encrypt flag
 flag = b"picoCTF{...}"
 enc = bytes([x ^ (shared % 256) for x in flag])
-# Write challenge info
+
 with open("file.txt", "w") as f:
     f.write(f"g = {g}\n")
     f.write(f"p = {p}\n")
@@ -90,11 +79,11 @@ with open("file.txt", "w") as f:
     f.write(f"enc = {enc.hex()}\n")
 ```
 
-Notice that `b` — the **client's private key** — is written to the output file. That is the vulnerability.
+b — the client’s private key — is being written to the output file. That is the vulnerability.
 
 ### Step 2 — Read the message file
 
-```
+```bash
 ┌──(zham㉿kali)-[/media/sf_downloads]
 └─$ strings message.txt
 g = 2
@@ -104,20 +93,20 @@ b = 5091601777301979449211554306830574032517408427341702878328679425407380558610
 enc = 2a333935190e1c213e320529693928692e056b38393c6b633b6327
 ```
 
-All the values needed are right here — including `b`, the private key that was never supposed to be public.
+All the values needed are right here — including b, the private key that was never supposed to be public.
 
 ### Step 3 — Write the solve script
 
-Save this as `solve.py`:
+Saved as solve.py:
 
-```python
+```bash
 p = 2005489796935137589652536709215421227413474900115477184159288806231355361156176092738144739229061781181971004837450663600551455172191607683499761945041310094230762983233445086539060376536215287058683085224035132476464249207769338765992833263445688154729139951250856419569393037160760491967282844274908611640892128679
 A = 1526574324125129961259732303672830205567002421896137017558571535529215675316133764444378654529707594836188982394472034540864660242977636029339047981723895375524563630100300655200283785469049344595714244458406039282974302326790358153264672424068532715352717858828829208557783552820903870187525422507969621522576128529
 b = 509160177730197944921155430683057403251740842734170287832867942540738055861009944443738638587125553292842157324977185671585742050562430030882589659241602138008956713608431696199507406174765901469913371166897127354209889596259884458927157926821014407437019772163790129553017138635328607276432132415865673419672072309
 enc_hex = '2a333935190e1c213e320529693928692e056b38393c6b633b6327'
 
-shared = pow(A, b, p)           # Compute the shared secret: A^b mod p
-key = shared % 256              # Only the last byte is used as the XOR key
+shared = pow(A, b, p)
+key = shared % 256
 enc_bytes = bytes.fromhex(enc_hex)
 flag = bytes([x ^ key for x in enc_bytes])
 print(flag.decode())
@@ -125,21 +114,36 @@ print(flag.decode())
 
 ### Step 4 — Run it
 
-```
+![The flag in the terminal output](assets/Shared-Secrets/flag.png)
+
+```bash
 ┌──(zham㉿kali)-[/media/sf_downloads]
 └─$ python3 solve.py
 picoCTF{dh_s3cr3t_1bcf19a9}
 ```
 
-✅ Got the flag! 🎯
+Got the flag.
 
----
+## Tools Used
+
+| Tool | Purpose |
+|---|---|
+| strings | Read plaintext values from message.txt |
+| Python pow(A, b, p) | Modular exponentiation for shared secret |
+| Python XOR loop | Decrypt flag bytes |
+| CyberChef (optional) | XOR decryption in browser GUI |
+
+## Key Takeaways
+
+- Never write private keys to output files — once b was in message.txt, the entire DH exchange was worthless
+- Diffie-Hellman is only secure if both private keys stay private — leaking either one immediately exposes the shared secret
+- Using only shared % 256 as the XOR key means only 256 possible key values — even without b, a brute-force loop over all 256 bytes would crack this
+- XOR with a single byte is not real encryption — it is trivially reversible and should never be used alone
+- Always read the source code in CTF challenges — the vulnerability is usually right there in plain sight
 
 ## Alternative Methods
 
-### Alternative 1 — One-liner in terminal
-
-If you don't want a script file, paste the full one-liner (make sure to use the full numbers, not truncated ones):
+**Method 1 — One-liner in terminal**
 
 ```bash
 python3 -c "
@@ -153,11 +157,9 @@ print(flag.decode())
 "
 ```
 
-> ⚠️ The `...` are placeholders — you must paste the **full numbers** from `message.txt` or Python will throw a `SyntaxError`.
+Note: the ... are placeholders — paste the full numbers from message.txt or Python will throw a SyntaxError.
 
-### Alternative 2 — Interactive Python shell
-
-For a step-by-step approach where you can inspect each value:
+**Method 2 — Interactive Python shell**
 
 ```bash
 python3
@@ -173,19 +175,16 @@ python3
 picoCTF{dh_s3cr3t_1bcf19a9}
 ```
 
-This is useful for learning — you can print `shared`, `key`, and intermediate values to understand what each step produces.
+Useful for learning — you can print shared, key, and intermediate values to understand each step.
 
-### Alternative 3 — CyberChef (partial)
+**Method 3 — CyberChef (partial)**
 
-CyberChef can handle the XOR decryption step once you know the key byte:
+CyberChef can handle the XOR step once you know the key byte:
 
-1. Input: `2a333935190e1c213e320529693928692e056b38393c6b633b6327`
-2. Recipe: **From Hex** → **XOR** (key = `5a` in hex, which is decimal 90)
-3. Output: `picoCTF{dh_s3cr3t_1bcf19a9}`
-
-You still need Python (or a big-number calculator) to compute `shared = pow(A, b, p)` and derive the key byte first.
-
----
+- Input: 2a333935190e1c213e320529693928692e056b38393c6b633b6327
+- Recipe: **From Hex** then **XOR** (key = 5a in hex, which is decimal 90)
+- Output: picoCTF{dh_s3cr3t_1bcf19a9}
+You still need Python to compute shared = pow(A, b, p) and get the key byte first.
 
 ## Why Did This Work?
 
@@ -194,22 +193,3 @@ The challenge title says it all — **Shared** Secrets. The whole point of Diffi
 The flag name confirms the lesson: `dh_s3cr3t` → "DH secret." A secret that isn't secret is just a number.
 
 ---
-
-## Tools Used
-
-| Tool | Purpose | Level |
-|------|---------|-------|
-| `strings` | Read plaintext values from message.txt | ⭐ Easy |
-| Python `pow(A, b, p)` | Modular exponentiation for shared secret | ⭐⭐ Medium |
-| Python XOR loop | Decrypt flag bytes | ⭐ Easy |
-| CyberChef (optional) | XOR decryption in browser GUI | ⭐ Easy |
-
----
-
-## Key Takeaways
-
-- **Never write private keys to output files** — once `b` was in `message.txt`, the entire DH exchange was worthless
-- **Diffie-Hellman is only secure if both private keys stay private** — leaking either one immediately exposes the shared secret
-- **Weak key derivation** — using only `shared % 256` as the XOR key means only 256 possible keys even if you didn't have `b`; a brute-force loop over all 256 values would also crack this
-- **XOR with a single byte is not encryption** — it is trivially reversible and should never be used alone for real data
-- Always read the source code in CTF challenges — the vulnerability is usually right there in plain sight

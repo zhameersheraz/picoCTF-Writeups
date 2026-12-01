@@ -1,30 +1,21 @@
-# WebNet1 — picoCTF Writeup
+# WebNet1 — picoCTF 2019 Writeup
 
 **Challenge:** WebNet1  
 **Category:** Forensics  
 **Difficulty:** Hard  
 **Points:** 450  
-**Flag:** `picoCTF{honey.roasted.peanuts}`  
+**Flag:** picoCTF{honey.roasted.peanuts}  
 **Platform:** picoCTF 2019  
 **Author:** Jason  
-**Writeup by:** zham
+**Writeup by:** zham  
 
 ---
 
 ## Description
 
-> We found this packet capture and key. Recover the flag.
+We found this packet capture and key. Recover the flag.
 
 **Attachments:** `capture.pcap` (encrypted TLS traffic) + `picopico.key` (RSA private key)
-
----
-
-## Hints
-
-> 1. Try using a tool like Wireshark.
-> 2. How can you decrypt the TLS stream?
-
----
 
 ## Background Knowledge (Read This First!)
 
@@ -38,40 +29,46 @@ If you have the server's private RSA key, you do NOT need to be a MITM to decryp
 
 ### Why the flag is in a JPEG, not the HTTP headers
 
-The description "The flag has moved — it is no longer in the HTTP headers" hints that the natural place to look (decrypt the TLS, follow the HTTP stream, read the headers) gives a **decoy**. The HTTP response contains a `Pico-Flag:` header that reads `picoCTF{this.is.not.your.flag.anymore}` — a red herring. The real flag is embedded as a plain ASCII string inside the JPEG image (`vulture.jpg`) that the server sends in the body of another response. Once you have the JPEG bytes, `strings vulture.jpg | grep pico` finds it immediately.
+The description "The flag has moved — it is no longer in the HTTP headers" hints that the natural place to look (decrypt the TLS, follow the HTTP stream, read the headers) gives a **decoy**. The HTTP response contains a `Pico-Flag:` header that reads `picoCTF{this.is.not.your.flag.anymore}` — a red herring. The real flag is embedded as a plain ASCII string inside the JPEG image (`vulture.jpg`) that the server sends in the body of another response. Once you have the JPEG bytes, `strings vulture.``jpg | grep pico` finds it immediately.
 
----
-
-## Solution — Step by Step
+## Solution
 
 ### Step 1 — Confirm the setup
 
-```
-┌──(zham㉿kali)-[/media/sf_downloads]
-└─$ file capture.pcap picopico.key
-capture.pcap:  pcap capture file, microsecond ts (little-endian) - version 2.4
-picopico.key:  PEM RSA private key, 2048-bit
+![Terminal session showing the solve](assets/WebNet1/session.png)
+
+```bash
+     
+┌──(zham㉿kali)-[/media/sf_downloads]    
+└─$ file capture.pcap picopico.key    
+capture.pcap:  pcap capture file, microsecond ts (little-endian) - version 2.4    
+picopico.key:  PEM RSA private key, 2048-bit    
+     
 ```
 
-```
-┌──(zham㉿kali)-[/media/sf_downloads]
-└─$ openssl rsa -in picopico.key -text -noout | head -2
-Private-Key: (2048 bit, 2 primes)
-modulus:
-    00:b0:2a:51:4f:34:a8:ec:78:91:79:a6:e0:89:53:
+```bash
+     
+┌──(zham㉿kali)-[/media/sf_downloads]    
+└─$ openssl rsa -in picopico.key -text -noout | head -2    
+Private-Key: (2048 bit, 2 primes)    
+modulus:    
+    00:b0:2a:51:4f:34:a8:ec:78:91:79:a6:e0:89:53:    
+     
 ```
 
 A 2048-bit RSA key. The pcap has 110 packets, 1 main TLS flow to `172.31.22.220:443`.
 
 ### Step 2 — Open the pcap in Wireshark and load the key
 
-```
-Wireshark → Edit → Preferences → Protocols → TLS → RSA keys list
-  IP address:    172.31.22.220
-  Port:          443
-  Protocol:      http
-  Key File:      /path/to/picopico.key
-  Key:           (leave blank — key is read from file)
+```bash
+     
+Wireshark → Edit → Preferences → Protocols → TLS → RSA keys list    
+  IP address:    172.31.22.220    
+  Port:          443    
+  Protocol:      http    
+  Key File:      /path/to/picopico.key    
+  Key:           (leave blank — key is read from file)    
+     
 ```
 
 Click OK and re-open the pcap. The "Application Data" packets turn green, which means Wireshark successfully decrypted the AES-256-GCM records using the session keys derived from your private key.
@@ -82,15 +79,17 @@ Click OK and re-open the pcap. The "Application Data" packets turn green, which 
 
 The decrypted stream looks roughly like this:
 
-```
-GET / HTTP/1.1
-Host: ec2-18-223-184-200.us-east-2.compute.amazonaws.com
-...
-
-HTTP/1.1 200 OK
-Pico-Flag: picoCTF{this.is.not.your.flag.anymore}
-Content-Type: text/html
-...
+```bash
+     
+GET / HTTP/1.1    
+Host: ec2-18-223-184-200.us-east-2.compute.amazonaws.com    
+...    
+     
+HTTP/1.1 200 OK    
+Pico-Flag: picoCTF{this.is.not.your.flag.anymore}    
+Content-Type: text/html    
+...    
+     
 ```
 
 The `Pico-Flag` header is a decoy — `picoCTF{this.is.not.your.flag.anymore}`. The description hinted that the flag has moved, so keep digging.
@@ -100,46 +99,57 @@ The `Pico-Flag` header is a decoy — `picoCTF{this.is.not.your.flag.anymore}`. 
 `File → Export Objects → HTTP`. You'll see several files transferred, including a `vulture.jpg`. Save it.
 
 Equivalent tshark command:
-```
-tshark -r capture.pcap \
-  -o 'ssl.keys_list:0.0.0.0,443,http,picopico.key' \
-  --export-objects 'http,./out'
+
+```bash
+     
+tshark -r capture.pcap \    
+  -o 'ssl.keys_list:0.0.0.0,443,http,picopico.key' \    
+  --export-objects 'http,./out'    
+     
 ```
 
 ### Step 5 — Find the flag inside the JPEG
 
 The flag is embedded as a plain ASCII string inside the JPEG's binary data. `strings` finds it immediately:
 
-```
-┌──(zham㉿kali)-[/media/sf_downloads/out]
-└─$ strings vulture.jpg | grep pico
-picoCTF{honey.roasted.peanuts}
+![The flag in the terminal output](assets/WebNet1/flag.png)
+
+```bash
+     
+┌──(zham㉿kali)-[/media/sf_downloads/out]    
+└─$ strings vulture.jpg | grep pico    
+picoCTF{honey.roasted.peanuts}    
+     
 ```
 
 The recovered flag is `picoCTF{honey.roasted.peanuts}`.
 
----
-
-## What Happened Internally (Timeline)
+## What Happened Internally
 
 1. The challenge author set up a TLS 1.2 server on `172.31.22.220:443` using a self-signed certificate. The corresponding private RSA key was saved as `picopico.key` and given to the player.
+
 2. The client (a scripted browser?) connected, negotiated `TLS_RSA_WITH_AES_256_GCM_SHA384`, and exchanged session keys via static RSA. This means the session's master secret is recoverable from the pcap by anyone holding the private key.
+
 3. The server responded with several HTTP resources: an HTML page (with the decoy Pico-Flag header) and a JPEG file (`vulture.jpg`).
+
 4. The real flag was written into the JPEG's binary data as a plain ASCII string. The image is a vulture photo that the author found amusing — the wordplay `honey.roasted.peanuts` is a nod to "Honey Badger Don't Care" internet meme culture (also a reference to a popular cybersecurity YouTube channel).
+
 5. You, the solver, take the private key, load it into Wireshark, decrypt the TLS session, see the decoy header, export the JPEG, and grep for the flag inside the image bytes.
 
----
+## Hints
+
+1. Try using a tool like Wireshark.
+
+2. How can you decrypt the TLS stream?
 
 ## Tools Used
 
 | Tool | Purpose | Level |
-|------|---------|-------|
-| `Wireshark` (GUI) | Open the pcap, add the RSA key to the TLS preferences, view decrypted HTTP | Easy |
-| `tshark` (CLI alternative) | Decrypt via the `ssl.keys_list` preference and export HTTP objects in one command | Medium |
-| `openssl` | Inspect the private key (confirm it's RSA, 2048-bit) | Easy |
-| `strings` + `grep` | Pull printable ASCII out of the JPEG and find the flag string | Easy |
-
----
+|---|---|---|
+| Wireshark (GUI) | Open the pcap, add the RSA key to the TLS preferences, view decrypted HTTP | Easy |
+| tshark (CLI alternative) | Decrypt via the ssl.keys_list preference and export HTTP objects in one command | Medium |
+| openssl | Inspect the private key (confirm it's RSA, 2048-bit) | Easy |
+| strings + grep | Pull printable ASCII out of the JPEG and find the flag string | Easy |
 
 ## Key Takeaways
 

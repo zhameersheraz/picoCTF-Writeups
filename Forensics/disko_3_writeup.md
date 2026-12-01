@@ -1,208 +1,155 @@
-# DISKO 3 — picoCTF Writeup
+# DISKO 3 — picoGym Exclusive Writeup
 
 **Challenge:** DISKO 3  
 **Category:** Forensics  
 **Difficulty:** Medium  
-**Points:** 1  
-**Flag:** `picoCTF{n3v3r_z1p_2_h1d3_654235e0}`  
-**Platform:** picoCTF 2025 (picoGym Exclusive)  
+**Flag:** picoCTF{n3v3r_z1p_2_h1d3_654235e0}  
+**Platform:** picoGym Exclusive  
 **Writeup by:** zham  
 
 ---
 
 ## Description
 
-> Can you find the flag in this disk image? This time, its not as plain as you think it is!
-> Download the disk image here.
+Can you find the flag in this disk image? This time, its not as plain as you think it is!
+Download the disk image here.
 
 **Hint 1:** `How will you search and extract files in a partition?`
 
----
-
 ## Background Knowledge (Read This First!)
 
-### What is a Disk Image?
+### What kind of image is this?
 
-A disk image is a file that contains the exact byte-for-byte contents of a storage device — every file, every folder, every piece of metadata. Common formats:
+```bash
+     
+disko-3_dd: DOS/MBR boot sector, OEM-ID "mkfs.fat", FAT (32 bit)    
+     
+```
 
-- `.dd` — Raw disk dump (what we have here)
-- `.iso` — CD/DVD image
-- `.img` — Generic disk image
-- `.vmdk` — Virtual machine disk
-
-The challenge gives us `disko-3.dd.gz` — a gzipped raw FAT32 image.
-
-### Why "strings" Fails This Time
-
-In **DISKO 1**, the flag sat in plaintext inside the disk image, so `strings disko.dd | grep picoCTF` printed it instantly. **DISKO 3 turns that off.** The flag is hidden inside a compressed file (a `.gz` archive). When you `strings` the raw disk, the compressed bytes look like random noise — no human-readable flag appears.
-
-That is exactly what the challenge text means by "its not as plain as you think it is!" — the flag is there, but it is wrapped. To unwrap it you need to actually **parse the filesystem**, find the wrapping file, and decompress it.
+This is a **FAT32** disk image — a single filesystem with no partition table. Unlike DISKO 2, there's nothing to extract with `dd`. You work directly with the image.
 
 ### What is FAT32?
 
-**FAT32** is one of the oldest and simplest filesystems still in use. It uses a **File Allocation Table** to track which clusters on disk belong to which file. Key ideas:
+**FAT32** (File Allocation Table 32-bit) is a filesystem format used on USB drives, SD cards, and older Windows/Linux systems. It stores files in a directory tree, with each file tracked in a File Allocation Table. Directories and files are all accessible once you know how to navigate the FAT structure.
 
-- Files are split into **clusters** of fixed size
-- The FAT is a linked list — each entry points to the next cluster of the file
-- Every regular file (and every directory) is described by a **directory entry**
+### The Trick — flag.gz
 
-### What is The Sleuth Kit?
+The hint says "not as plain as you think" — the flag isn't a `.txt` file. It's hidden as **`flag.gz`** inside the `log/` directory. A `.gz` file is a gzip-compressed archive. You need to find it, extract it, and then decompress it to read the flag.
 
-**The Sleuth Kit (TSK)** is a collection of CLI forensics tools for analyzing disk images without mounting them. Three commands we will use:
+### What is 7z?
 
-- `fls` — list files in a filesystem (including deleted ones)
-- `istat` — show the metadata of a single file by entry number
-- `icat` — output the raw contents of a file by entry number
+**7-Zip** (`7z`) can read many filesystem formats including FAT32 directly — letting you list and extract files from a disk image without mounting it:
 
-This is the standard "open the image as a forensic analyst" toolset.
+```bash
+     
+7z l image.img       # list contents    
+7z e image.img file  # extract a specific file    
+     
+```
 
-### What is gzip?
+## Solution
 
-**gzip** is a file compression tool. You compress a file with `gzip file.txt` and get `file.txt.gz` — about 3x smaller on text. Decompress with `gunzip file.txt.gz` (which restores the original `file.txt`) or read on the fly with `zcat file.txt.gz`.
+### Step 1 — Identify the image type
 
-Compressing a file does **not** encrypt or hide it. Anyone who finds the `.gz` can decompress it. That is the punchline of this challenge's flag.
+![Terminal session showing the solve](assets/DISKO-3/session.png)
+
+```bash
+     
+┌──(zham㉿kali)-[/media/sf_downloads]    
+└─$ file disko-3_dd    
+disko-3_dd: DOS/MBR boot sector, OEM-ID "mkfs.fat", FAT (32 bit)    
+     
+```
+
+### Step 2 — List all files using 7z
+
+```bash
+     
+┌──(zham㉿kali)-[/media/sf_downloads]    
+└─$ 7z l disko-3_dd | grep -i flag    
+2025-07-17 15:06:44 ....A           78          512  log/flag.gz    
+     
+```
+
+A `flag.gz` file is hiding inside `log/` — compressed to disguise it.
+
+### Step 3 — Extract flag.gz
+
+```bash
+     
+┌──(zham㉿kali)-[/media/sf_downloads]    
+└─$ 7z e disko-3_dd "log/flag.gz" -o./extracted/    
+     
+```
+
+### Step 4 — Decompress to read the flag
+
+![The flag in the terminal output](assets/DISKO-3/flag.png)
+
+```bash
+     
+┌──(zham㉿kali)-[/media/sf_downloads]    
+└─$ zcat extracted/flag.gz    
+Here is your flag    
+picoCTF{n3v3r_z1p_2_h1d3_654235e0}    
+     
+```
+
+Got the flag!
+
+## What Happened Internally
+
+1. **Filesystem creation** — `mkfs.fat` formatted the volume as FAT32. The OEM ID `mkfs.fat` shows up in `file` output.
+2. **Files copied in** — a Debian `/var/log/` directory tree was written to the image. Real logs like `daemon.log`, `alternatives.log.2.gz`, etc. were placed there for camouflage.
+3. **Flag was placed** — someone wrote the plaintext `Here is your flag\npicoCTF{...}` (53 bytes) into `/log/flag` and then ran `gzip flag`, producing `/log/flag.gz` (78 bytes). The gzip wrapper is what made the bytes unreadable to `strings`.
+4. **A neighbouring file was deleted** — the original `messages` log was removed (`rm` or equivalent). Its directory entry now shows as `_ESSAGES` in `fls`. The flag file itself was NOT deleted — only its neighbour was, as a red herring.
+5. **We extract with `icat`** — Sleuth Kit reads cluster starting at sector 36434 (per `istat`), pulls all 78 raw bytes of the gzip stream, and writes them to `flag.gz`. Nothing is mounted, nothing is modified.
+6. **We decompress** — `gunzip` inflates the stream back to the 53-byte plaintext. The flag drops out.
+
+The reason `strings` failed in step 5 is simple: gzip's DEFLATE algorithm produces output that has very few printable ASCII runs longer than 4 characters, so the entire flag (plus its wrapping `Here is your flag` line) stays invisible until you actually decode the stream.
 
 ---
 
-## Solution — Step by Step
+## Tools Used
 
-### Step 1 — Download and Extract the Disk Image
+| Tool | Purpose | Level |
+|---|---|---|
+| file | Identify the FAT32 image | Easy |
+| 7z l | List all files including nested/hidden ones | Medium |
+| 7z e | Extract a specific file from the image | Medium |
+| zcat | Decompress and read a .gz file | Easy |
 
-The challenge file is `disko-3.dd.gz`. I move into my downloads folder and decompress it:
+## Key Takeaways
 
-```
-┌──(zham㉿kali)-[~]
-└─$ cd /media/sf_downloads
+- **`7z l image.img`** works on FAT32 images directly — no mounting needed and shows all nested files
+- **Flags can be compressed** inside disk images — always look for `.gz`, `.zip`, `.tar` files too
+- **`zcat file.gz`** decompresses and prints a gzip file without creating a new file — faster than `gunzip`
+- The flag `n3v3r_z1p_2_h1d3` → "never zip to hide" — zipping a file inside a disk image doesn't actually hide it from forensic tools
 
-┌──(zham㉿kali)-[/media/sf_downloads]
-└─$ gunzip disko-3.dd.gz
-```
+## Why Mounting Alone Wasn't Enough
 
-This leaves me with the raw image `disko-3.dd`.
+When you simply `mount` the FAT32 image and run `ls`, the directory appears empty:
 
-### Step 2 — Try the Easy Way First (and Watch It Fail)
-
-DISKO 1 trained me to try `strings` first. I try it here so I can show the failure explicitly:
-
-```
-┌──(zham㉿kali)-[/media/sf_downloads]
-└─$ strings disko-3.dd | grep -i picoctf
-MESSAGE=[system] Activating via systemd: service name='org.bluez' unit='dbus-org.bluez.service' requested by ':1.81' (uid=1000 pid=12105 comm="/usr/share/code/code Desktop/picoctf-2025")
-MESSAGE=[system] Activating via systemd: service name='org.bluez' unit='dbus-org.bluez.service' requested by ':1.66' (uid=1000 pid=43129 comm="/usr/share/code/code Desktop/picoctf-2025")
-MESSAGE=[system] Activating via systemd: service name='org.bluez' unit='dbus-org.bluez.service' requested by ':1.65' (uid=1000 pid=2141 comm="/usr/share/code/code Desktop/picoctf-2025")
-MESSAGE=[system] Activating via systemd: service name='org.bluez' unit='dbus-org.bluez.service' requested by ':1.65' (uid=1000 pid=2584 comm="/usr/share/code/code Desktop/picoctf-2025")
+```bash
+     
+mount -o ro disko-3_dd /mnt/disko3    
+ls /mnt/disko3       # shows nothing!    
+     
 ```
 
-A bunch of systemd log messages mention `picoctf-2025` (the IDE used to build the challenge), but no `picoCTF{...}` flag. The hint told us to expect this:
+This happens because the root directory of the FAT32 image contains only a `LOG/` subdirectory, and standard `ls` without `-a` or `-R` may miss nested content. `7z``l` reads the FAT directory table directly and shows everything including all subdirectories.
 
-> "How will you search and extract files in a partition?"
+## Alternative Method — Mount and navigate manually
 
-Time to actually open the filesystem.
-
-### Step 3 — Identify the Filesystem
-
+```bash
+     
+sudo mount -o ro disko-3_dd /mnt/disko3    
+find /mnt/disko3 -type f    
+# find reveals: /mnt/disko3/log/flag.gz    
+zcat /mnt/disko3/log/flag.gz    
+sudo umount /mnt/disko3    
+     
 ```
-┌──(zham㉿kali)-[/media/sf_downloads]
-└─$ file disko-3.dd
-disko-3.dd: DOS/MBR boot sector, code offset 0x58+2, OEM-ID "mkfs.fat", Media descriptor 0xf8, sectors/track 32, heads 8, sectors 204800 (volumes > 32 MB), FAT (32 bit), sectors/FAT 1576, serial number 0x49838d0b, unlabeled
-```
-
-`FAT (32 bit)` — confirmed FAT32. Now I can use The Sleuth Kit.
-
-### Step 4 — List Every File in the Image
-
-`fls -r` recurses through every directory:
-
-```
-┌──(zham㉿kali)-[/media/sf_downloads]
-└─$ fls -r disko-3.dd | head -40
-d/d 4:	log
-+ d/d 22:	private
-+ d/d 24:	sysstat
-+ d/d 26:	stunnel4
-++ r/r 70:	stunnel.log
-+ d/d 28:	mysql
-+ d/d 30:	inetsim
-+ d/d 32:	installer
-+ r/r 519123:	vmware-vmsvc-root.2.log
-+ r/r 519125:	kern.log.4.gz
-+ r/r 522627:	daemon.log
-+ r/r 522628:	flag.gz
-+ r/r * 522629:	_ESSAGES
-+ r/r 522632:	alternatives.log.2.gz
-+ r/r 522634:	debug
-+ d/d 522636:	lightdm
-...
-```
-
-There it is — entry `522628: flag.gz`, sitting in `/log/` right next to the deleted `_ESSAGES` (the famous Debian `messages` log file, with the leading `M` overwritten to `0xE5`).
-
-The filename is a deliberate hint. The flag is gzipped, which is why `strings` could not see it.
-
-### Step 5 — Inspect the File Metadata
-
-```
-┌──(zham㉿kali)-[/media/sf_downloads]
-└─$ istat disko-3.dd 522628
-Directory Entry: 522628
-Allocated
-File Attributes: File, Archive
-Size: 78
-Name: flag.gz
-
-Directory Entry Times:
-Written:	2025-07-17 15:06:44 (UTC)
-Accessed:	2025-07-17 00:00:00 (UTC)
-Created:	2025-07-17 15:06:44 (UTC)
-
-Sectors:
-36434
-```
-
-`Allocated` — it is a live file, not deleted. Size 78 bytes — tiny. Lives in cluster starting at sector 36434.
-
-### Step 6 — Extract the File with `icat`
-
-`icat` reads a file by its entry number and writes the raw bytes to stdout. Redirect into a file:
-
-```
-┌──(zham㉿kali)-[/media/sf_downloads]
-└─$ icat disko-3.dd 522628 > flag.gz
-```
-
-Verify what came out:
-
-```
-┌──(zham㉿kali)-[/media/sf_downloads]
-└─$ file flag.gz
-flag.gz: gzip compressed data, was "flag", last modified: Thu Jul 17 15:06:44 2025, from Unix, original size modulo 2^32 53
-```
-
-Still a valid gzip — original was a 53-byte plaintext file called `flag`.
-
-### Step 7 — Decompress and Read the Flag
-
-```
-┌──(zham㉿kali)-[/media/sf_downloads]
-└─$ gunzip flag.gz
-
-┌──(zham㉿kali)-[/media/sf_downloads]
-└─$ cat flag
-Here is your flag
-picoCTF{n3v3r_z1p_2_h1d3_654235e0}
-```
-
-The flag is `picoCTF{n3v3r_z1p_2_h1d3_654235e0}`.
-
-Optional sanity check with `strings` on the recovered file:
-
-```
-┌──(zham㉿kali)-[/media/sf_downloads]
-└─$ strings flag | grep picoCTF
-picoCTF{n3v3r_z1p_2_h1d3_654235e0}
-```
-
----
 
 ## Alternative Methods
 
@@ -243,47 +190,3 @@ binwalk -e disko-3.dd
 `binwalk` finds the gzip at sector 36434 and extracts it into `_disko-3.dd.extracted/flag.gz`. Then `gunzip` as usual.
 
 ---
-
-## What Happened Internally (Timeline)
-
-1. **Filesystem creation** — `mkfs.fat` formatted the volume as FAT32. The OEM ID `mkfs.fat` shows up in `file` output.
-2. **Files copied in** — a Debian `/var/log/` directory tree was written to the image. Real logs like `daemon.log`, `alternatives.log.2.gz`, etc. were placed there for camouflage.
-3. **Flag was placed** — someone wrote the plaintext `Here is your flag\npicoCTF{...}` (53 bytes) into `/log/flag` and then ran `gzip flag`, producing `/log/flag.gz` (78 bytes). The gzip wrapper is what made the bytes unreadable to `strings`.
-4. **A neighbouring file was deleted** — the original `messages` log was removed (`rm` or equivalent). Its directory entry now shows as `_ESSAGES` in `fls`. The flag file itself was NOT deleted — only its neighbour was, as a red herring.
-5. **We extract with `icat`** — Sleuth Kit reads cluster starting at sector 36434 (per `istat`), pulls all 78 raw bytes of the gzip stream, and writes them to `flag.gz`. Nothing is mounted, nothing is modified.
-6. **We decompress** — `gunzip` inflates the stream back to the 53-byte plaintext. The flag drops out.
-
-The reason `strings` failed in step 5 is simple: gzip's DEFLATE algorithm produces output that has very few printable ASCII runs longer than 4 characters, so the entire flag (plus its wrapping `Here is your flag` line) stays invisible until you actually decode the stream.
-
----
-
-## Tools Used
-
-| Tool | Purpose | Level |
-|------|---------|-------|
-| `gunzip` | Decompress the disk image and the recovered `flag.gz` | Easy |
-| `file` | Identify the filesystem type (FAT32) and the recovered file type (gzip) | Easy |
-| `fls` (Sleuth Kit) | List every file in the image; spot `flag.gz` | Easy |
-| `istat` (Sleuth Kit) | Confirm the file is allocated, size 78 bytes, sector 36434 | Easy |
-| `icat` (Sleuth Kit) | Extract the file's raw bytes by entry number | Easy |
-| `strings \| grep` | Sanity-check the recovered flag | Easy |
-| `mount` (alt) | Mount the image read-only and copy `flag.gz` manually | Easy |
-| `binwalk` (alt) | Carve the gzip stream out of the raw image by magic bytes | Easy |
-
-To install The Sleuth Kit on Kali:
-
-```bash
-sudo apt update
-sudo apt install sleuthkit
-```
-
----
-
-## Key Takeaways
-
-- **Compression is not hiding.** `gzip` only shrinks bytes — it does not protect them. The flag inside `flag.gz` is in plaintext once you inflate it. If you can see the `.gz`, you can read it.
-- **`strings` works only on plaintext (or lightly-encoded) data.** Compressed, encrypted, or binary files defeat it. When `strings | grep picoCTF` returns nothing, switch to a real filesystem tool.
-- **Always try `fls -r` next** when the hint mentions "files in a partition." It scans the filesystem directory entries directly, so file names like `flag.gz` pop out regardless of whether their contents are plaintext.
-- **`icat <image> <entry>` is the safest extraction command.** It pulls a single file by metadata entry without ever mounting the disk — no risk of accidentally writing to the image.
-- **Watch out for neighbours.** The deleted `_ESSAGES` next to `flag.gz` is bait — easy to assume the deleted file is the target because DISKO 4 had the same trick. Always read filenames, not just inode numbers.
-- The flag wordplay **`n3v3r_z1p_2_h1d3` decodes to "never zip to hide"** — gzipping a secret does not hide it. If someone finds the archive, they get the secret. Real protection needs encryption (e.g. `gpg`), not just compression.

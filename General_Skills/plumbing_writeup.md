@@ -1,27 +1,19 @@
-# Plumbing — picoCTF Writeup
+# plumbing — picoCTF 2026 Writeup
 
 **Challenge:** plumbing  
 **Category:** General Skills  
 **Difficulty:** Medium  
 **Points:** 200  
-**Flag:** `picoCTF{digital_plumb3r_00da27CC}`  
+**Flag:** picoCTF{digital_plumb3r_00da27CC}  
 **Platform:** picoCTF 2026  
-**Writeup by:** zham
+**Writeup by:** zham  
 
 ---
 
 ## Description
 
-> Sometimes you need to handle process data outside of a file. Can you find a way to keep the output from this program and search for the flag?
-> Connect to `fickle-tempest.picoctf.net 60256`.
-
-## Hints
-
-> Remember the flag format is picoCTF{XXXX}
-
-> What's a pipe? No not that kind of pipe... This kind
-
----
+Sometimes you need to handle process data outside of a file. Can you find a way to keep the output from this program and search for the flag?
+Connect to `fickle-tempest.picoctf.net 60256`.
 
 ## Background Knowledge (Read This First!)
 
@@ -31,18 +23,20 @@
 
 **What `grep` does here.** `grep picoCTF` reads whatever text is fed to it line by line and only prints the lines containing the string `picoCTF`. Since I already know the flag format is `picoCTF{...}`, I can let `grep` do the searching instead of reading through everything myself.
 
----
-
 ## Solution
 
 ### Step 1 — Connect and pipe straight into grep
 
 Instead of running `nc` on its own and scrolling through the output by eye, I chain it directly into `grep`:
 
-```
-┌──(zham㉿kali)-[~]
-└─$ nc fickle-tempest.picoctf.net 60256 | grep picoCTF
-picoCTF{digital_plumb3r_00da27CC}
+![Terminal session showing the solve](assets/plumbing/session.png)
+
+```bash
+     
+┌──(zham㉿kali)-[~]    
+└─$ nc fickle-tempest.picoctf.net 60256 | grep picoCTF    
+picoCTF{digital_plumb3r_00da27CC}    
+     
 ```
 
 The `nc` command connects to the server and the program on the other end starts dumping its output. That output is piped straight into `grep picoCTF`, which throws away every line except the one containing the flag.
@@ -53,44 +47,54 @@ Flag obtained — no file ever touched the disk.
 
 If `grep` had come back empty (for example, if the connection closed before the flag line printed, or `grep` needed to see the whole output before matching), the fallback is to actually save the output and search the saved copy:
 
-```
-┌──(zham㉿kali)-[~]
-└─$ nc fickle-tempest.picoctf.net 60256 | tee output.txt
+```bash
+     
+┌──(zham㉿kali)-[~]    
+└─$ nc fickle-tempest.picoctf.net 60256 | tee output.txt    
+     
 ```
 
 `tee` does something useful here: it prints the output to my screen *and* writes a copy to `output.txt` at the same time, so I get to watch it live while also keeping a permanent copy.
 
 Once the connection finishes, search the saved file:
 
-```
-┌──(zham㉿kali)-[~]
-└─$ grep picoCTF output.txt
-picoCTF{digital_plumb3r_00da27CC}
+![The flag in the terminal output](assets/plumbing/flag.png)
+
+```bash
+     
+┌──(zham㉿kali)-[~]    
+└─$ grep picoCTF output.txt    
+picoCTF{digital_plumb3r_00da27CC}    
+     
 ```
 
 Same result, just with a file as a safety net along the way.
 
----
-
 ## What Happened Internally
 
 1. I connect to the challenge server with `nc`, which opens a TCP connection and starts streaming whatever the remote program prints to its standard output.
+
 2. Normally that output would just scroll across my terminal. The shell's `|` operator instead redirects it: instead of going to my screen, the program's stdout becomes `grep`'s stdin.
+
 3. `grep picoCTF` reads that stream line by line, checking each line against the pattern `picoCTF`.
+
 4. The moment a line matching that pattern arrives — the flag line — `grep` prints it and lets everything else through unmatched (and therefore silently discarded).
+
 5. No intermediate file is created; the data moves directly from one process's output to another process's input, which is exactly the "process data outside of a file" the challenge description was pointing at.
 
----
+## Hints
+
+Remember the flag format is picoCTF{XXXX}
+
+What's a pipe? No not that kind of pipe... This kind
 
 ## Tools Used
 
 | Tool | Purpose |
 |---|---|
-| `nc` | Connect to the remote challenge server and receive its output |
-| `grep` | Filter the live output stream for the flag pattern |
-| `tee` | (Alternative) capture output to a file while still viewing it live |
-
----
+| nc | Connect to the remote challenge server and receive its output |
+| grep | Filter the live output stream for the flag pattern |
+| tee | (Alternative) capture output to a file while still viewing it live |
 
 ## Key Takeaways
 

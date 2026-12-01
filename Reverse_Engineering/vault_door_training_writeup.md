@@ -1,18 +1,17 @@
-# vault-door-training — picoCTF Writeup
+# vault-door-training — Writeup
 
 **Challenge:** vault-door-training  
 **Category:** Reverse Engineering  
-**Difficulty:** Easy  
-**Flag:** `picoCTF{w4rm1ng_Up_w1tH_jAv4_000AXPNPN0i}`
+**Difficulty:** Easy                                                                                                            Platform: picoCTF 2019  
+**Writeup by:** zham  
+**Flag:** picoCTF{w4rm1ng_Up_w1tH_jAv4_000AXPNPN0i}  
 
 ---
 
 ## Description
 
-> Your mission is to enter Dr. Evil's laboratory and retrieve the blueprints for his Doomsday Project. You will need to read the source code for each vault's computer to figure out what the password is.
-> Download the file: VaultDoorTraining.java
-
----
+Your mission is to enter Dr. Evil's laboratory and retrieve the blueprints for his Doomsday Project. You will need to read the source code for each vault's computer to figure out what the password is.
+Download the file: VaultDoorTraining.java
 
 ## Background Knowledge (Read This First!)
 
@@ -20,53 +19,58 @@
 
 **Hardcoded credentials** means a password or secret is stored directly in the source code as plain text. This is a critical security mistake — anyone who gets access to the source code can simply read the password without running the program at all.
 
----
-
-## Solution — Step by Step
+## Solution
 
 ### Step 1 — Download and Read the Source Code
 
-```
-┌──(zham㉿kali)-[/media/sf_downloads]
-└─$ cat VaultDoorTraining.java
+![Terminal session showing the solve](assets/vault-door-training/session.png)
+
+```bash
+     
+┌──(zham㉿kali)-[/media/sf_downloads]    
+└─$ cat VaultDoorTraining.java    
+     
 ```
 
 **Key part of the code:**
-```java
-// The password is below. Is it safe to put the password in the source code?
-// -Minion #9567
-public boolean checkPassword(String password) {
-    return password.equals("w4rm1ng_Up_w1tH_jAv4_000AXPNPN0i");
-}
+
+```bash
+     
+// The password is below. Is it safe to put the password in the source code?    
+// -Minion #9567    
+public boolean checkPassword(String password) {    
+    return password.equals("w4rm1ng_Up_w1tH_jAv4_000AXPNPN0i");    
+}    
+     
 ```
 
 ### Step 2 — Find the Password
 
 The password was hardcoded right inside the `checkPassword` function:
 
-```
-w4rm1ng_Up_w1tH_jAv4_000AXPNPN0i
+```bash
+     
+w4rm1ng_Up_w1tH_jAv4_000AXPNPN0i    
+     
 ```
 
 ### Step 3 — Build the Flag
 
-The code strips `picoCTF{` and `}` before checking the password. I just wrapped it with the flag format:
+The code strips `picoCTF``{` and `}` before checking the password. I just wrapped it with the flag format:
 
+```bash
+     
+picoCTF{w4rm1ng_Up_w1tH_jAv4_000AXPNPN0i}    
+     
 ```
-picoCTF{w4rm1ng_Up_w1tH_jAv4_000AXPNPN0i}
-```
 
-Got the flag! 🎯
-
----
+Got the flag!
 
 ## Tools Used
 
 | Tool | Purpose |
-|------|---------|
-| `cat` | Read the Java source code file |
-
----
+|---|---|
+| cat | Read the Java source code file |
 
 ## Key Takeaways
 

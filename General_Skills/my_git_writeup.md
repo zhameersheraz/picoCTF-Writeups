@@ -1,31 +1,29 @@
-# My Git — picoCTF Writeup
+# My Git — Writeup
 
 **Challenge:** My Git  
 **Category:** General Skills  
-**Difficulty:** Easy  
-**Flag:** `picoCTF{1mp3rs0n4t4_g17_345y_e522152d}`  
+**Difficulty:** Easy                                                                                                                               Platform: picoCTF 2026                                                                                                                 Writeup by: zham  
+**Flag:** picoCTF{1mp3rs0n4t4_g17_345y_e522152d}  
 
 ---
 
 ## Description
 
 > I have built my own Git server with my own rules! You can clone the challenge repo using the command below.
->
-> `git clone ssh://git@foggy-cliff.picoctf.net:50858/git/challenge.git`
->
-> Here's the password: `d9df7038`
->
+
+> git clone ssh://git@foggy-cliff.picoctf.net:50858/git/challenge.git
+
+> Here’s the password: d9df7038
+
 > Check the README to get your flag!
 
-**Hint 1:** `How do you specify your Git username and email?`
+**Hint 1:** How do you specify your Git username and email?
 
-**Tags:** `git`, `impersonation`, `General Skills`
-
----
+**Tags:** git, impersonation, General Skills
 
 ## Background Knowledge (Read This First!)
 
-### What is `git config`?
+### What is git config?
 
 Every git commit records **who made it** — a name and an email address. You set these with:
 
@@ -42,25 +40,25 @@ Because git identity is self-reported and unverified by default, anyone can comm
 
 ### What are server-side git hooks?
 
-A **git hook** is a script that runs automatically on the server when certain git events happen — like receiving a push. In this challenge, the server has a hook that inspects every incoming commit's author name and email. If they match `root:root@picoctf`, it rewards you with the flag in the push response.
+A **git hook** is a script that runs automatically on the server when certain git events happen — like receiving a push. In this challenge, the server has a hook that inspects every incoming commit’s author name and email. If they match root:root@picoctf, it rewards you with the flag in the push response.
 
 ### What is SSH git cloning?
 
 Git repos can be cloned over SSH using the format:
 
-```
+```bash
 ssh://user@host:port/path/to/repo.git
 ```
 
-When prompted about a host fingerprint, type `yes` to accept it. The password is entered invisibly — nothing appears on screen as you type, which is completely normal.
+When prompted about a host fingerprint, type yes to accept it. The password is entered invisibly — nothing appears on screen as you type, which is completely normal.
 
----
-
-## Solution — Step by Step
+## Solution
 
 ### Step 1 — Clone the repository
 
-```
+![Terminal session showing the solve](assets/My-Git/session.png)
+
+```bash
 ┌──(zham㉿kali)-[~]
 └─$ git clone ssh://git@foggy-cliff.picoctf.net:50858/git/challenge.git
 Cloning into 'challenge'...
@@ -71,11 +69,11 @@ remote: Total 3 (delta 0), reused 0 (delta 0)
 Receiving objects: 100% (3/3), done.
 ```
 
-Type `yes` at the fingerprint prompt, then enter `d9df7038` as the password (nothing appears as you type — that's normal).
+Type yes at the fingerprint prompt, then enter d9df7038 as the password (nothing appears as you type — that’s normal).
 
 ### Step 2 — Read the README
 
-```
+```bash
 ┌──(zham㉿kali)-[~]
 └─$ cd challenge
 
@@ -87,11 +85,11 @@ Only flag.txt pushed by `root:root@picoctf` will be updated with the flag.
 GOOD LUCK!
 ```
 
-The server is telling us exactly what it wants: a push of `flag.txt` where the git author is `root` with email `root@picoctf`. Since git doesn't verify identity, we can simply set our local config to match.
+The server is telling us exactly what it wants: a push of flag.txt where the git author is root with email root@picoctf. Since git doesn’t verify identity, we can simply set our local config to match.
 
-### Step 3 — Impersonate root using `git config`
+### Step 3 — Impersonate root using git config
 
-```
+```bash
 ┌──(zham㉿kali)-[~/challenge]
 └─$ git config user.name "root"
 
@@ -99,11 +97,13 @@ The server is telling us exactly what it wants: a push of `flag.txt` where the g
 └─$ git config user.email "root@picoctf"
 ```
 
-These two commands set our local git identity to exactly what the server expects. This only affects this repository (no `--global` flag), so our real identity elsewhere is unchanged.
+These two commands set our local git identity to exactly what the server expects. This only affects this repository (no --global flag), so our real identity elsewhere is unchanged.
 
-### Step 4 — Create, commit, and push `flag.txt`
+### Step 4 — Create, commit, and push flag.txt
 
-```
+![The flag in the terminal output](assets/My-Git/flag.png)
+
+```bash
 ┌──(zham㉿kali)-[~/challenge]
 └─$ echo "flag" > flag.txt
 
@@ -127,27 +127,23 @@ To ssh://foggy-cliff.picoctf.net:50858/git/challenge.git
    b4df14d..973face  master -> master
 ```
 
-✅ Got the flag! 🎯
+Got the flag!
 
-> **Note:** The flag is delivered in the **remote's push response** — not written back into `flag.txt`. Always read the full output of `git push` — servers can communicate via those `remote:` lines.
-
----
+> **Note:** The flag is delivered in the **remote’s push response** — not written back into flag.txt. Always read the full output of git push — servers can communicate via those remote: lines.
 
 ## Tools Used
 
 | Tool | Purpose |
-|------|---------|
-| `git clone` | Download the remote repository over SSH |
-| `cat README.md` | Read the challenge instructions |
-| `git config user.name / user.email` | Set a fake author identity to match the server's expectation |
-| `git add / commit / push` | Stage, commit, and push the file to trigger the server-side hook |
-
----
+|---|---|
+| git clone | Download the remote repository over SSH |
+| cat README.md | Read the challenge instructions |
+| git config user.name / user.email | Set a fake author identity to match the server’s expectation |
+| git add / commit / push | Stage, commit, and push the file to trigger the server-side hook |
 
 ## Key Takeaways
 
-- **Git does not verify identity** — `user.name` and `user.email` are self-reported. Anyone can set them to anything without any authentication challenge.
-- **Server-side git hooks can check author metadata** — the challenge server used a post-receive hook to validate the committer's identity and respond conditionally.
+- **Git doe****s not verify identity** — user.name and user.email are self-reported. Anyone can set them to anything without any authentication challenge.
+- **Server-side git hooks can check author metadata** — the challenge server used a post-receive hook to validate the committer’s identity and respond conditionally.
 - **GPG-signed commits exist for this exact reason** — in production environments, signed commits cryptographically prove authorship. Unsigned commits can be trivially impersonated as shown here.
-- **The flag came from the remote's push response** — not from the file itself. Always read the full output of `git push`; servers can communicate through `remote:` lines.
-- **The challenge name says it all** — "impersonata git" (`1mp3rs0n4t4_g17`) is exactly what we did: we impersonated another user's git identity to trick the server.
+- **The flag came from the r****emote’s push response** — not from the file itself. Always read the full output of git push; servers can communicate through remote: lines.
+- **The challenge name says it all** — “impersonata git” (1mp3rs0n4t4_g17) is exactly what we did: we impersonated another user’s git identity to trick the server.
