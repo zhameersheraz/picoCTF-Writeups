@@ -206,7 +206,7 @@ $ nano extract.py
      
 ```
 
-![Terminal session showing the solve](assets/investigative_reversing_3/session.png)
+![Terminal session showing the solve](assets/Investigative-Reversing-3/session.png)
 
 ```bash
      

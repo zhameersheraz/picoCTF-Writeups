@@ -32,7 +32,7 @@ The hint literally says *"the correlation between the leakage and the key can be
 
 Save the encryption program locally so we can see the exact leak model.
 
-![Terminal session showing the solve](assets/poweranalysis_warmup/session.png)
+![Terminal session showing the solve](assets/PowerAnalysis-Warmup/session.png)
 
 ```bash
      
@@ -250,7 +250,7 @@ Save with `Ctrl+O`, Enter, then exit with `Ctrl+X`.
 
 ### Step 4 — Run it
 
-![The flag in the terminal output](assets/poweranalysis_warmup/flag.png)
+![The flag in the terminal output](assets/PowerAnalysis-Warmup/flag.png)
 
 ```bash
      

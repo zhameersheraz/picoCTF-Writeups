@@ -24,7 +24,7 @@ So the password is `de76`. Hint 1 ("Does that encoding look familiar?") is nudgi
 
 ### Step 1 — Read the source with nano
 
-![Terminal session showing the solve](assets/pw_crack_2/session.png)
+![Terminal session showing the solve](assets/PW-Crack-2/session.png)
 
 ```bash
      
@@ -56,7 +56,7 @@ So the password is `de76`. Save and exit nano with `Ctrl+X`.
 
 ### Step 3 — Run the checker with the password
 
-![The flag in the terminal output](assets/pw_crack_2/flag.png)
+![The flag in the terminal output](assets/PW-Crack-2/flag.png)
 
 ```bash
      

@@ -37,7 +37,7 @@ The "noise" hint is the key challenge: with 100 traces you get correlations arou
 
 Find out what the server actually returns.
 
-![Terminal session showing the solve](assets/poweranalysis_part_1/session.png)
+![Terminal session showing the solve](assets/PowerAnalysis-Part-1/session.png)
 
 ```bash
      
@@ -229,7 +229,7 @@ Save with `Ctrl+O`, Enter, exit with `Ctrl+X`.
 
 ### Step 3 — Run the solver
 
-![The flag in the terminal output](assets/poweranalysis_part_1/flag.png)
+![The flag in the terminal output](assets/PowerAnalysis-Part-1/flag.png)
 
 ```bash
      

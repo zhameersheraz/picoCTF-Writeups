@@ -38,7 +38,7 @@ The password prompt accepts input but doesn't echo the characters back to the sc
 
 We need a terminal. On Kali, the shell is built-in. The user is on Kali Linux on VirtualBox, so the shell is ready to go.
 
-![Terminal session showing the solve](assets/super_ssh/session.png)
+![Terminal session showing the solve](assets/Super-SSH/session.png)
 
 ```bash
      
@@ -103,7 +103,7 @@ c.close()
      
 ```
 
-![The flag in the terminal output](assets/super_ssh/flag.png)
+![The flag in the terminal output](assets/Super-SSH/flag.png)
 
 ```bash
      

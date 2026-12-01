@@ -152,7 +152,7 @@ If you're working offline (like me on this custom platform), you can:
 
 The first option is what I did, and it works perfectly (see the next section).
 
-![Terminal session showing the solve](assets/investigative_reversing_0/session.png)
+![Terminal session showing the solve](assets/Investigative-Reversing-0/session.png)
 
 ```bash
      

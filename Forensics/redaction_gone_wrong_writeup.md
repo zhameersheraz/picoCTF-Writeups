@@ -69,7 +69,7 @@ A rough timeline of the original report and the "redaction" that was done to it:
 
 I already had `report.pdf` from the challenge. First, confirm what it is:
 
-![Terminal session showing the solve](assets/redaction_gone_wrong/session.png)
+![Terminal session showing the solve](assets/Redaction-gone-wrong/session.png)
 
 ```bash
      
@@ -85,7 +85,7 @@ One page, plain PDF 1.7. Nothing exotic.
 
 The fastest possible move on a "redaction" challenge is to dump the text and see what is there. `pdftotext` is my default tool for this.
 
-![The flag in the terminal output](assets/redaction_gone_wrong/flag.png)
+![The flag in the terminal output](assets/Redaction-gone-wrong/flag.png)
 
 ```bash
      

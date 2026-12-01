@@ -24,7 +24,7 @@ Hint 3 explicitly says you don't need to reverse the cipher - you just need to f
 
 The challenge gives us two files: `level1.py` (the password checker) and `level1.flag.txt.enc` (the encrypted flag). Put both in the same directory.
 
-![Terminal session showing the solve](assets/pw_crack_1/session.png)
+![Terminal session showing the solve](assets/PW-Crack-1/session.png)
 
 ```bash
      
@@ -67,7 +67,7 @@ The password is right there in the source: `1e1a`. Plaintext, hardcoded string c
 
 Pipe the password into the script.
 
-![The flag in the terminal output](assets/pw_crack_1/flag.png)
+![The flag in the terminal output](assets/PW-Crack-1/flag.png)
 
 ```bash
      

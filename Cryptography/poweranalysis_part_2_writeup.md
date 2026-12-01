@@ -30,7 +30,7 @@ The key insight from Part 1: CPA both identifies the right key AND the right clo
 
 Download `traces.zip` from the challenge page and unzip it.
 
-![Terminal session showing the solve](assets/poweranalysis_part_2/session.png)
+![Terminal session showing the solve](assets/PowerAnalysis-Part-2/session.png)
 
 ```bash
      
@@ -180,7 +180,7 @@ Save with `Ctrl+O`, Enter, exit with `Ctrl+X`.
 
 ### Step 3 — Run it
 
-![The flag in the terminal output](assets/poweranalysis_part_2/flag.png)
+![The flag in the terminal output](assets/PowerAnalysis-Part-2/flag.png)
 
 ```bash
      

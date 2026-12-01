@@ -83,7 +83,7 @@ The whole exchange happens over UDP, the local client on port 51413 talking to a
 
 I already had `torrent.pcap` from the challenge page. I work in Kali, so I went straight to `tshark` (the CLI version of Wireshark). First check it is installed:
 
-![Terminal session showing the solve](assets/torrent_analyze/session.png)
+![Terminal session showing the solve](assets/Torrent-Analyze/session.png)
 
 ```bash
      
